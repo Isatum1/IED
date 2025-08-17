@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Mobile Editor</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Fira+Code:wght@300;400;500&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --matrix-green: #00ff41;
+            --matrix-dark-green: #003d10;
+            --matrix-light-green: #39ff14;
+            --matrix-bg: #0a0a0a;
+            --matrix-secondary-bg: #1a1a1a;
+            --matrix-accent: #00ccff;
+            --matrix-danger: #ff0040;
+            --matrix-warning: #ffaa00;
+            --matrix-border: #333;
+            --matrix-text: #00ff41;
+            --matrix-text-dim: #66ff66;
+            --matrix-text-bright: #ffffff;
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: var(--matrix-bg);
+            color: var(--matrix-text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Enhanced Matrix rain animation background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(0, 255, 65, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 255, 65, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(0, 255, 65, 0.05) 0%, transparent 70%);
+            z-index: -1;
+            animation: matrixGlow 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes matrixGlow {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.6; }
+        }
+
+        .app-container {
+            max-width: 100vw;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--matrix-border);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--matrix-bg), var(--matrix-secondary-bg));
+            color: var(--matrix-text-bright);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3), inset 0 1px 0 rgba(0, 255, 65, 0.2);
+            border-bottom: 2px solid var(--matrix-green);
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--matrix-green), transparent);
+            animation: scanline 2s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            font-weight: 900;
+            text-shadow: 0 0 10px var(--matrix-green);
+            letter-spacing: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: 2px solid var(--matrix-green);
+            border-radius: 4px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: transparent;
+            color: var(--matrix-green);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: var(--matrix-green);
+            color: var(--matrix-bg);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.5);
+        }
+
+        .btn-primary:hover {
+            background: var(--matrix-light-green);
+            box-shadow: 0 0 25px rgba(0, 255, 65, 0.8);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            border-color: var(--matrix-accent);
+            color: var(--matrix-accent);
+        }
+
+        .btn-secondary:hover {
+            background: var(--matrix-accent);
+            color: var(--matrix-bg);
+            box-shadow: 0 0 15px rgba(0, 204, 255, 0.5);
+        }
+
+        .toolbar {
+            background: var(--matrix-secondary-bg);
+            padding: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid var(--matrix-border);
+            overflow-x: auto;
+        }
+
+        .tool-group {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .tool-btn {
+            padding: 8px 12px;
+            background: var(--matrix-bg);
+            border: 1px solid var(--matrix-green);
+            border-radius: 3px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            color: var(--matrix-text-dim);
+            font-family: 'Fira Code', monospace;
+            position: relative;
+        }
+
+        .tool-btn:hover, .tool-btn.active {
+            background: var(--matrix-green);
+            color: var(--matrix-bg);
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .editor-tabs {
+            display: flex;
+            background: var(--matrix-secondary-bg);
+            border-bottom: 1px solid var(--matrix-border);
+            overflow-x: auto;
+            padding: 0 10px;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--matrix-text-dim);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .tab.active {
+            color: var(--matrix-green);
+            border-bottom-color: var(--matrix-green);
+            background: var(--matrix-bg);
+            box-shadow: 0 -2px 10px rgba(0, 255, 65, 0.3);
+        }
+
+        .tab:hover {
+            color: var(--matrix-text-bright);
+            background: var(--matrix-dark-green);
+        }
+
+        .editor-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .code-editor {
+            flex: 1;
+            padding: 20px;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            background: var(--matrix-bg);
+            color: var(--matrix-text);
+            border: none;
+            resize: none;
+            outline: none;
+            overflow-y: auto;
+            text-shadow: 0 0 2px rgba(0, 255, 65, 0.5);
+        }
+
+        .code-editor:focus {
+            box-shadow: inset 0 0 20px rgba(0, 255, 65, 0.2);
+        }
+
+        .preview-container {
+            flex: 1;
+            background: var(--matrix-bg);
+            border: 1px solid var(--matrix-green);
+            margin: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+        }
+
+        .preview-header {
+            background: var(--matrix-secondary-bg);
+            padding: 10px 15px;
+            border-bottom: 1px solid var(--matrix-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--matrix-text-bright);
+        }
+
+        .preview-content {
+            padding: 0;
+            min-height: 400px;
+            background: white;
+            overflow: hidden;
+        }
+
+        .preview-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            min-height: 400px;
+        }
+
+        .file-explorer {
+            background: var(--matrix-secondary-bg);
+            border-right: 1px solid var(--matrix-border);
+            width: 250px;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            color: var(--matrix-text-dim);
+            font-family: 'Fira Code', monospace;
+            border: 1px solid transparent;
+        }
+
+        .file-item:hover {
+            background: var(--matrix-dark-green);
+            border-color: var(--matrix-green);
+            color: var(--matrix-text-bright);
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.2);
+        }
+
+        .file-item.active {
+            background: var(--matrix-green);
+            color: var(--matrix-bg);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.5);
+        }
+
+        .file-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 2px;
+            flex-shrink: 0;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .html-icon { background: linear-gradient(135deg, #e34c26, #ff6b35); }
+        .css-icon { background: linear-gradient(135deg, #1572b6, #33a9dc); }
+        .js-icon { background: linear-gradient(135deg, #f7df1e, #ffeb3b); }
+        .json-icon { background: linear-gradient(135deg, #000, #333); }
+        .php-icon { background: linear-gradient(135deg, #777bb4, #8892bf); }
+        .python-icon { background: linear-gradient(135deg, #3776ab, #4b8bbe); }
+
+        .bottom-panel {
+            background: var(--matrix-bg);
+            color: var(--matrix-text);
+            padding: 15px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            max-height: 150px;
+            overflow-y: auto;
+            border-top: 2px solid var(--matrix-green);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+        }
+
+        .console-line {
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            border-radius: 3px;
+            background: rgba(0, 255, 65, 0.1);
+            border-left: 3px solid var(--matrix-green);
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .console-line.error {
+            color: var(--matrix-danger);
+            border-left-color: var(--matrix-danger);
+            background: rgba(255, 0, 64, 0.1);
+        }
+
+        .console-line.warning {
+            color: var(--matrix-warning);
+            border-left-color: var(--matrix-warning);
+            background: rgba(255, 170, 0, 0.1);
+        }
+
+        .console-line.success {
+            color: var(--matrix-light-green);
+            border-left-color: var(--matrix-light-green);
+            background: rgba(57, 255, 20, 0.1);
+        }
+
+        .language-selector {
+            background: var(--matrix-bg);
+            border: 1px solid var(--matrix-green);
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            color: var(--matrix-text);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .language-selector:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        .split-view {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--matrix-bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--matrix-green);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--matrix-light-green);
+        }
+
+        /* Mobile responsive design */
+        @media (max-width: 768px) {
+            .split-view {
+                flex-direction: column;
+            }
+            
+            .file-explorer {
+                width: 100%;
+                max-height: 200px;
+            }
+            
+            .toolbar {
+                padding: 10px;
+            }
+            
+            .tool-btn {
+                padding: 6px 10px;
+                font-size: 0.75rem;
+            }
+            
+            .header h1 {
+                font-size: 1.1rem;
+            }
+            
+            .code-editor {
+                font-size: 12px;
+            }
+        }
+
+        /* Enhanced glitch effect */
+        .glitch {
+            animation: glitch 2s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-2px); }
+            40% { transform: translateX(2px); }
+            60% { transform: translateX(-2px); }
+            80% { transform: translateX(2px); }
+        }
+
+        /* Matrix text animation */
+        .matrix-text {
+            animation: matrixText 3s ease-in-out infinite;
+        }
+
+        @keyframes matrixText {
+            0%, 100% { text-shadow: 0 0 5px var(--matrix-green); }
+            50% { text-shadow: 0 0 15px var(--matrix-light-green), 0 0 25px var(--matrix-green); }
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--matrix-green);
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Status indicator */
+        .status-indicator {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: var(--matrix-bg);
+            border: 1px solid var(--matrix-green);
+            border-radius: 20px;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            z-index: 1000;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--matrix-green);
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="status-indicator">
+        <span class="status-dot"></span>
+        <span id="statusText">MATRIX ONLINE</span>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="glitch matrix-text">⚡ MATRIX_EDITOR.EXE</h1>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="togglePreview()">PREVIEW</button>
+                <button class="btn btn-primary" onclick="saveChanges()">SAVE</button>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="tool-group">
+                <select class="language-selector" onchange="changeLanguage(this.value)">
+                    <option value="html">HTML</option>
+                    <option value="css">CSS</option>
+                    <option value="javascript">JavaScript</option>
+                    <option value="php">PHP</option>
+                    <option value="python">Python</option>
+                    <option value="json">JSON</option>
+                    <option value="xml">XML</option>
+                    <option value="sql">SQL</option>
+                </select>
+            </div>
+            <div class="tool-group">
+                <button class="tool-btn" onclick="formatCode()">FORMAT</button>
+                <button class="tool-btn" onclick="validateCode()">VALIDATE</button>
+                <button class="tool-btn" onclick="minifyCode()">MINIFY</button>
+            </div>
+            <div class="tool-group">
+                <button class="tool-btn" onclick="insertElement('div')">+ DIV</button>
+                <button class="tool-btn" onclick="insertElement('p')">+ TEXT</button>
+                <button class="tool-btn" onclick="insertElement('img')">+ IMG</button>
+                <button class="tool-btn" onclick="insertElement('button')">+ BTN</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Editor Tabs -->
+            <div class="editor-tabs">
+                <button class="tab active" onclick="switchTab('editor', this)">EDITOR</button>
+                <button class="tab" onclick="switchTab('preview', this)">PREVIEW</button>
+                <button class="tab" onclick="switchTab('console', this)">CONSOLE</button>
+                <button class="tab" onclick="switchTab('files', this)">FILES</button>
+            </div>
+
+            <!-- Split View -->
+            <div class="split-view" id="splitView">
+                <!-- File Explorer -->
+                <div class="file-explorer" id="fileExplorer">
+                    <h3 style="margin-bottom: 15px; font-size: 1rem; color: var(--matrix-text-bright); text-shadow: 0 0 5px var(--matrix-green);">PROJECT_FILES</h3>
+                    <div class="file-item active" onclick="openFile('index.html', this)">
+                        <div class="file-icon html-icon"></div>
+                        index.html
+                    </div>
+                    <div class="file-item" onclick="openFile('styles.css', this)">
+                        <div class="file-icon css-icon"></div>
+                        styles.css
+                    </div>
+                    <div class="file-item" onclick="openFile('script.js', this)">
+                        <div class="file-icon js-icon"></div>
+                        script.js
+                    </div>
+                    <div class="file-item" onclick="openFile('config.json', this)">
+                        <div class="file-icon json-icon"></div>
+                        config.json
+                    </div>
+                    <div class="file-item" onclick="openFile('api.php', this)">
+                        <div class="file-icon php-icon"></div>
+                        api.php
+                    </div>
+                    <div class="file-item" onclick="openFile('main.py', this)">
+                        <div class="file-icon python-icon"></div>
+                        main.py
+                    </div>
+                </div>
+
+                <!-- Editor Container -->
+                <div class="editor-container" id="editorContainer">
+                    <textarea class="code-editor" id="codeEditor" placeholder="// INITIALIZING MATRIX EDITOR...
+// Ready for code injection..."><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Terminal</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Orbitron', monospace;
+            background: #0a0a0a;
+            color: #00ff41;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 25% 25%, rgba(0, 255, 65, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(0, 255, 65, 0.1) 0%, transparent 50%);
+        }
+        
+        .terminal-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff41;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 
+                0 0 30px rgba(0, 255, 65, 0.3),
+                inset 0 0 30px rgba(0, 255, 65, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #00ff41;
+            letter-spacing: 3px;
+        }
+        
+        .matrix-feature {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid #00ff41;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .matrix-button {
+            background: transparent;
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 15px 30px;
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .matrix-button:hover {
+            background: #00ff41;
+            color: #0a0a0a;
+            box-shadow: 0 0 30px #00ff41;
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal-container">
+        <h1>🔮 MATRIX INTERFACE</h1>
+        
+        <div class="matrix-feature">
+            <h3>⚡ NEURAL CODE INJECTION</h3>
+            <p>Direct neural interface for real-time code manipulation.</p>
+        </div>
+        
+        <div class="matrix-feature">
+            <h3>🌐 QUANTUM PREVIEW ENGINE</h3>
+            <p>Instantaneous rendering across multiple viewports.</p>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="matrix-button" onclick="alert('MATRIX PROTOCOL ACTIVATED')">
+                ENTER THE MATRIX
+            </button>
+        </div>
+    </div>
+</body>
+</html></textarea>
+                </div>
+
+                <!-- Preview Container -->
+                <div class="preview-container hidden" id="previewContainer">
+                    <div class="preview-header">
+                        <span>LIVE PREVIEW</span>
+                        <button class="btn btn-secondary" onclick="refreshPreview()">REFRESH</button>
+                    </div>
+                    <div class="preview-content">
+                        <iframe class="preview-iframe" id="previewFrame" srcdoc=""></iframe>
+                    </div>
+                </div>
+
+                <!-- Console Container -->
+                <div class="bottom-panel hidden" id="consoleContainer">
+                    <div class="console-line success">✓ MATRIX EDITOR INITIALIZED</div>
+                    <div class="console-line">Ready for neural code injection...</div>
+                    <div class="console-line">Quantum preview engine: ONLINE</div>
+                    <div class="console-line">Security protocols: ACTIVE</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management for the editor
+        let currentFile = 'index.html';
+        let currentView = 'editor';
+        let files = {
+            'index.html': document.getElementById('codeEditor').value,
+            'styles.css': `/* Matrix CSS Styles */
+:root {
+    --matrix-green: #00ff41;
+    --matrix-bg: #0a0a0a;
+}
+
+body {
+    font-family: 'Orbitron', monospace;
+    background: var(--matrix-bg);
+    color: var(--matrix-green);
+    margin: 0;
+    padding: 20px;
+}
+
+.glow-effect {
+    text-shadow: 0 0 10px var(--matrix-green);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}`,
+            'script.js': `// Matrix JavaScript Functions
+console.log('Matrix Protocol Activated');
+
+function matrixEffect() {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Matrix rain implementation
+    const katakana = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+    const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const alphabet = katakana + latin;
+    
+    return {
+        start: () => console.log('Matrix rain started'),
+        stop: () => console.log('Matrix rain stopped')
+    };
+}
+
+// Initialize matrix on load
+document.addEventListener('DOMContentLoaded', () => {
+    const matrix = matrixEffect();
+    matrix.start();
+});`,
+            'config.json': `{
+    "app": {
+        "name": "Matrix Editor",
+        "version": "1.0.0",
+        "theme": "matrix-green",
+        "features": {
+            "livePreview": true,
+            "codeValidation": true,
+            "matrixEffects": true
+        }
+    },
+    "editor": {
+        "fontSize": 14,
+        "lineHeight": 1.6,
+        "tabSize": 4,
+        "wordWrap": true
+    },
+    "preview": {
+        "refreshRate": 500,
+        "autoRefresh": true
+    }
+}`,
+            'api.php': `<?php
+// Matrix API Endpoint
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+
+class MatrixAPI {
+    private $status = 'online';
+    
+    public function getStatus() {
+        return [
+            'status' => $this->status,
+            'timestamp' => date('Y-m-d H:i:s'),
+            'message' => 'Matrix protocol active'
+        ];
+    }
+    
+    public function processCode($code) {
+        // Code validation and processing
+        $validation = [
+            'syntax' => true,
+            'security' => true,
+            'performance' => 'good'
+        ];
+        
+        return [
+            'processed' => true,
+            'validation' => $validation,
+            'message' => 'Code injection successful'
+        ];
+    }
+}
+
+$api = new MatrixAPI();
+echo json_encode($api->getStatus());
+?>`,
+            'main.py': `# Matrix Python Backend
+import json
+import datetime
+from typing import Dict, Any
+
+class MatrixEditor:
+    def __init__(self):
+        self.status = "online"
+        self.version = "1.0.0"
+        self.features = {
+            "code_validation": True,
+            "live_preview": True,
+            "matrix_effects": True
+        }
+    
+    def get_status(self) -> Dict[str, Any]:
+        """Get current system status"""
+        return {
+            "status": self.status,
+            "timestamp": datetime.datetime.now().isoformat(),
+            "version": self.version,
+            "message": "Matrix protocol active"
+        }
+    
+    def validate_code(self, code: str, language: str) -> Dict[str, Any]:
+        """Validate code syntax and security"""
+        validation_result = {
+            "syntax": True,
+            "security": True,
+            "performance": "good",
+            "warnings": [],
+            "errors": []
+        }
+        
+        # Basic validation logic
+        if not code.strip():
+            validation_result["errors"].append("Empty code block")
+            validation_result["syntax"] = False
+        
+        return validation_result
+    
+    def process_request(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Process incoming requests"""
+        action = request_data.get("action", "status")
+        
+        if action == "status":
+            return self.get_status()
+        elif action == "validate":
+            code = request_data.get("code", "")
+            language = request_data.get("language", "html")
+            return self.validate_code(code, language)
+        else:
+            return {"error": "Unknown action", "status": "error"}
+
+# Initialize Matrix Editor
+if __name__ == "__main__":
+    editor = MatrixEditor()
+    print(json.dumps(editor.get_status(), indent=2))`
+        };
+
+        // Console logging system
+        let consoleMessages = [];
+
+        function logToConsole(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = {
+                message: `[${timestamp}] ${message}`,
+                type: type,
+                timestamp: Date.now()
+            };
+            
+            consoleMessages.push(logEntry);
+            updateConsoleDisplay();
+        }
+
+        function updateConsoleDisplay() {
+            const consoleContainer = document.getElementById('consoleContainer');
+            if (!consoleContainer) return;
+            
+            consoleContainer.innerHTML = '';
+            consoleMessages.slice(-10).forEach(entry => {
+                const line = document.createElement('div');
+                line.className = `console-line ${entry.type}`;
+                line.textContent = entry.message;
+                consoleContainer.appendChild(line);
+            });
+            
+            consoleContainer.scrollTop = consoleContainer.scrollHeight;
+        }
+
+        // Tab switching functionality
+        function switchTab(tabName, element) {
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Add active class to clicked tab
+            if (element) {
+                element.classList.add('active');
+            } else {
+                // Fallback to find the tab by text content
+                document.querySelectorAll('.tab').forEach(tab => {
+                    if (tab.textContent.toLowerCase() === tabName.toLowerCase()) {
+                        tab.classList.add('active');
+                    }
+                });
+            }
+            
+            // Hide all containers
+            document.getElementById('editorContainer').classList.add('hidden');
+            document.getElementById('previewContainer').classList.add('hidden');
+            document.getElementById('consoleContainer').classList.add('hidden');
+            document.getElementById('fileExplorer').classList.add('hidden');
+            
+            // Show selected container
+            switch(tabName) {
+                case 'editor':
+                    document.getElementById('editorContainer').classList.remove('hidden');
+                    document.getElementById('fileExplorer').classList.remove('hidden');
+                    break;
+                case 'preview':
+                    document.getElementById('previewContainer').classList.remove('hidden');
+                    refreshPreview();
+                    break;
+                case 'console':
+                    document.getElementById('consoleContainer').classList.remove('hidden');
+                    break;
+                case 'files':
+                    document.getElementById('fileExplorer').classList.remove('hidden');
+                    break;
+            }
+            
+            currentView = tabName;
+            logToConsole(`Switched to ${tabName.toUpperCase()} view`, 'success');
+        }
+
+        // File management
+        function openFile(filename, element) {
+            // Save current file content
+            if (currentFile && files[currentFile] !== undefined) {
+                files[currentFile] = document.getElementById('codeEditor').value;
+            }
+            
+            // Update active file indicator
+            document.querySelectorAll('.file-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            if (element) {
+                element.classList.add('active');
+            } else {
+                // Fallback to find the file item by filename
+                document.querySelectorAll('.file-item').forEach(item => {
+                    if (item.textContent.trim() === filename) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+            
+            // Load new file content
+            currentFile = filename;
+            document.getElementById('codeEditor').value = files[filename] || '';
+            
+            // Update language selector
+            const extension = filename.split('.').pop();
+            const languageMap = {
+                'html': 'html',
+                'css': 'css',
+                'js': 'javascript',
+                'json': 'json',
+                'php': 'php',
+                'py': 'python'
+            };
+            
+            const language = languageMap[extension] || 'html';
+            document.querySelector('.language-selector').value = language;
+            
+            logToConsole(`Opened file: ${filename}`, 'success');
+        }
+
+        // Preview functionality
+        function togglePreview() {
+            const previewContainer = document.getElementById('previewContainer');
+            const editorContainer = document.getElementById('editorContainer');
+            
+            if (previewContainer.classList.contains('hidden')) {
+                previewContainer.classList.remove('hidden');
+                editorContainer.style.width = '50%';
+                refreshPreview();
+                logToConsole('Preview mode activated', 'success');
+            } else {
+                previewContainer.classList.add('hidden');
+                editorContainer.style.width = '100%';
+                logToConsole('Preview mode deactivated', 'info');
+            }
+        }
+
+        function refreshPreview() {
+            const iframe = document.getElementById('previewFrame');
+            const code = document.getElementById('codeEditor').value;
+            
+            if (currentFile === 'index.html' || currentFile.endsWith('.html')) {
+                iframe.srcdoc = code;
+                logToConsole('Preview refreshed', 'success');
+            } else {
+                iframe.srcdoc = `
+                    <html>
+                        <body style="font-family: 'Courier New', monospace; background: #0a0a0a; color: #00ff41; padding: 20px;">
+                            <h3>Code Preview - ${currentFile}</h3>
+                            <pre style="background: rgba(0,255,65,0.1); padding: 15px; border-radius: 5px; overflow-x: auto;">${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                        </body>
+                    </html>
+                `;
+                logToConsole(`Code preview updated for ${currentFile}`, 'info');
+            }
+        }
+
+        // Code editing tools
+        function formatCode() {
+            const editor = document.getElementById('codeEditor');
+            let code = editor.value;
+            
+            // Basic formatting for different languages
+            if (currentFile.endsWith('.html')) {
+                // Simple HTML formatting
+                code = code.replace(/></g, '>\n<');
+                code = code.replace(/^\s+|\s+$/gm, '');
+            } else if (currentFile.endsWith('.css')) {
+                // Simple CSS formatting
+                code = code.replace(/\{/g, ' {\n    ');
+                code = code.replace(/\}/g, '\n}\n');
+                code = code.replace(/;/g, ';\n    ');
+            } else if (currentFile.endsWith('.js')) {
+                // Simple JS formatting
+                code = code.replace(/\{/g, ' {\n    ');
+                code = code.replace(/\}/g, '\n}\n');
+                code = code.replace(/;/g, ';\n');
+            }
+            
+            editor.value = code;
+            files[currentFile] = code;
+            logToConsole(`Code formatted for ${currentFile}`, 'success');
+        }
+
+        function validateCode() {
+            const code = document.getElementById('codeEditor').value;
+            let isValid = true;
+            let errors = [];
+            
+            // Basic validation
+            if (!code.trim()) {
+                errors.push('Empty code block');
+                isValid = false;
+            }
+            
+            if (currentFile.endsWith('.html')) {
+                // Check for basic HTML structure
+                if (!code.includes('<!DOCTYPE') && !code.includes('<html')) {
+                    errors.push('Missing HTML document structure');
+                    isValid = false;
+                }
+            } else if (currentFile.endsWith('.json')) {
+                // Validate JSON
+                try {
+                    JSON.parse(code);
+                } catch (e) {
+                    errors.push('Invalid JSON syntax');
+                    isValid = false;
+                }
+            }
+            
+            if (isValid) {
+                logToConsole('✓ Code validation passed', 'success');
+            } else {
+                errors.forEach(error => logToConsole(`✗ ${error}`, 'error'));
+            }
+        }
+
+        function minifyCode() {
+            const editor = document.getElementById('codeEditor');
+            let code = editor.value;
+            
+            if (currentFile.endsWith('.html')) {
+                code = code.replace(/\s+/g, ' ').replace(/>\s+</g, '><').trim();
+            } else if (currentFile.endsWith('.css')) {
+                code = code.replace(/\s+/g, ' ').replace(/;\s+/g, ';').replace(/\{\s+/g, '{').replace(/\s+\}/g, '}').trim();
+            } else if (currentFile.endsWith('.js')) {
+                code = code.replace(/\s+/g, ' ').replace(/;\s+/g, ';').trim();
+            }
+            
+            editor.value = code;
+            files[currentFile] = code;
+            logToConsole(`Code minified for ${currentFile}`, 'success');
+        }
+
+        function insertElement(elementType) {
+            const editor = document.getElementById('codeEditor');
+            const cursorPos = editor.selectionStart;
+            const textBefore = editor.value.substring(0, cursorPos);
+            const textAfter = editor.value.substring(cursorPos);
+            
+            let elementCode = '';
+            
+            switch(elementType) {
+                case 'div':
+                    elementCode = '<div class="matrix-container">\n    \n</div>';
+                    break;
+                case 'p':
+                    elementCode = '<p class="matrix-text">Your text here</p>';
+                    break;
+                case 'img':
+                    elementCode = '<img src="image.jpg" alt="Matrix Image" class="matrix-image">';
+                    break;
+                case 'button':
+                    elementCode = '<button class="matrix-button" onclick="matrixAction()">ACTIVATE</button>';
+                    break;
+            }
+            
+            editor.value = textBefore + elementCode + textAfter;
+            editor.focus();
+            editor.setSelectionRange(cursorPos + elementCode.length, cursorPos + elementCode.length);
+            
+            files[currentFile] = editor.value;
+            logToConsole(`Inserted ${elementType.toUpperCase()} element`, 'success');
+        }
+
+        function changeLanguage(language) {
+            logToConsole(`Language changed to ${language.toUpperCase()}`, 'info');
+        }
+
+        function saveChanges() {
+            // Save current file
+            files[currentFile] = document.getElementById('codeEditor').value;
+            
+            // Simulate save operation
+            const statusText = document.getElementById('statusText');
+            const originalText = statusText.textContent;
+            
+            statusText.innerHTML = '<span class="loading"></span> SAVING...';
+            
+            setTimeout(() => {
+                statusText.textContent = 'SAVED ✓';
+                logToConsole('All changes saved successfully', 'success');
+                
+                setTimeout(() => {
+                    statusText.textContent = originalText;
+                }, 2000);
+            }, 1000);
+        }
+
+        // Auto-save functionality
+        let autoSaveTimer;
+        document.getElementById('codeEditor').addEventListener('input', function() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                files[currentFile] = this.value;
+                logToConsole('Auto-saved', 'info');
+            }, 2000);
+        });
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            logToConsole('✓ MATRIX EDITOR INITIALIZED', 'success');
+            logToConsole('Ready for neural code injection...', 'info');
+            logToConsole('Quantum preview engine: ONLINE', 'success');
+            logToConsole('Security protocols: ACTIVE', 'info');
+            
+            // Auto-refresh preview if in preview mode
+            setInterval(() => {
+                if (!document.getElementById('previewContainer').classList.contains('hidden')) {
+                    refreshPreview();
+                }
+            }, 5000);
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case 's':
+                        e.preventDefault();
+                        saveChanges();
+                        break;
+                    case 'p':
+                        e.preventDefault();
+                        togglePreview();
+                        break;
+                    case 'f':
+                        e.preventDefault();
+                        formatCode();
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+
